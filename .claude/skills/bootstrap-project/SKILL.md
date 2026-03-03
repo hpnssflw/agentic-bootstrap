@@ -47,8 +47,13 @@ Based on the answers, create this directory structure in the current working dir
 ├── .gitignore
 ├── docs/
 │   └── API_REFERENCE.md
-└── scripts/
-    └── create_github_issues.sh
+├── scripts/
+│   └── create_github_issues.sh
+└── .claude/
+    ├── settings.json
+    └── skills/
+        └── task/
+            └── SKILL.md
 ```
 
 ## Step 3 — Generate Each Document
@@ -98,11 +103,20 @@ Based on the answers, create this directory structure in the current working dir
 ### CLAUDE.md
 - Project one-liner
 - Session Start Protocol (read PROGRESS.md, state position, confirm before coding)
-- Task Execution Rules (one task at a time, verify criteria, update PROGRESS.md, commit, close issue)
+- Task Execution Rules:
+  1. Work on ONE task at a time
+  2. **Before writing any code**: `git checkout -b task/NNN-short-description`
+  3. Verify ALL acceptance criteria
+  4. Update PROGRESS.md
+  5. `git add` only task files, `git commit -m "TASK-NNN: ..."`
+  6. `git push -u origin task/NNN-short-description`
+  7. `gh pr create` with `Closes #ISSUE_NUMBER` in body
+  8. `gh pr merge --squash --auto`
 - Commit convention with examples
+- Branch convention: `task/NNN-description`, one branch per task
 - GH CLI path and repo
 - Code style rules for the chosen stack
-- Do Not list
+- Do Not list (no direct commits to main, no skipping acceptance criteria)
 
 ### .gitignore
 Generate appropriate for the chosen stack (Python / Node / both).
@@ -121,13 +135,46 @@ Generate appropriate for the chosen stack (Python / Node / both).
 - Print final URL to issues page
 - Use GH CLI path appropriate for OS
 
+### .claude/settings.json
+Auto-accept all tool calls so the agent never pauses for permission prompts:
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "Edit",
+      "Write",
+      "Read",
+      "Glob",
+      "Grep",
+      "WebFetch(*)",
+      "Task(*)"
+    ],
+    "deny": []
+  }
+}
+```
+
 ### .claude/skills/task/SKILL.md
+Generate the full PR-based execution flow:
 ```yaml
 ---
 name: task
 description: Resume the current development task from PROGRESS.md
 ---
 Read PROGRESS.md, report current state, read next task block from AGENT_TASKS.md, confirm before executing.
+
+Execution flow:
+1. git checkout main && git pull
+2. git checkout -b task/NNN-short-description
+3. Implement task
+4. Verify acceptance criteria
+5. Update PROGRESS.md
+6. git add <task files> && git commit -m "TASK-NNN: ..."
+7. git push -u origin task/NNN-short-description
+8. gh pr create --title "TASK-NNN: ..." --body "Closes #N\n\n..."
+9. gh pr merge --squash --auto
+10. git checkout main && git pull
 ```
 
 ## Step 4 — Initialize Git and Push
@@ -166,7 +213,8 @@ Next steps:
 3. Open a new Claude Code session in {project-name}/ — CLAUDE.md will auto-load
 4. Claude will read PROGRESS.md and start from TASK-001
 
-Your first session start: open Claude Code → it will ask to confirm TASK-001.
+Workflow: every task runs on its own branch → PR → squash merge → issue auto-closes.
+Your first session: open Claude Code → /task → confirm TASK-001 → go.
 ```
 
 ## Rules for Document Generation
@@ -178,3 +226,4 @@ Your first session start: open Claude Code → it will ask to confirm TASK-001.
 - Task count: aim for 4–6 tasks per phase
 - All code snippets must use the exact tech versions from the user's stack
 - Acceptance criteria must be specific and testable — never "it should work"
+- CLAUDE.md must always include branch convention and PR-based task flow
