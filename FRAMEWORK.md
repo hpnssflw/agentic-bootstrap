@@ -34,7 +34,8 @@ This framework generates all of that from a single business idea + requirements 
 | `.gitignore` | Stack-appropriate gitignore | Yes |
 | `docs/API_REFERENCE.md` | Full API spec with request/response examples | Yes |
 | `scripts/create_github_issues.sh` | Creates all tasks as GH Issues | Yes |
-| `.claude/skills/task/SKILL.md` | `/task` slash command for session resume | Yes |
+| `.claude/settings.json` | Auto-accept all tool calls (no permission prompts) | Yes |
+| `.claude/skills/task/SKILL.md` | `/task` slash command for session resume + PR flow | Yes |
 
 ---
 
@@ -56,7 +57,7 @@ This framework generates all of that from a single business idea + requirements 
 1. All documents listed above, fully populated for the specific project
 2. GitHub Issues for every task, labelled by phase
 3. A GitHub Project board template link
-4. A CLAUDE.md pre-wired to the repo and GH CLI
+4. A CLAUDE.md pre-wired to the repo, GH CLI, and PR-based workflow
 
 ---
 
@@ -91,9 +92,37 @@ Tasks must be **atomic** — completable in one agent session, verifiable withou
 
 ```
 Session start → read PROGRESS.md → state current position → ask to confirm
-Task complete → verify acceptance criteria → update PROGRESS.md → commit → close GH issue → ask to continue
+
+Task start → git checkout -b task/NNN-description
+
+Task complete →
+  verify acceptance criteria →
+  update PROGRESS.md →
+  git add <task files> →
+  git commit -m "TASK-NNN: ..." →
+  git push -u origin task/NNN-description →
+  gh pr create (body includes "Closes #N") →
+  gh pr merge --squash --auto →
+  git checkout main && git pull →
+  issue auto-closes on merge
+
 Blocker hit → log to PROGRESS.md → stop → do not skip
 ```
+
+Each task lives on its own branch and closes its GitHub issue via PR merge.
+Direct commits to `main` are not allowed.
+
+---
+
+## Branch Convention
+
+```
+task/001-project-scaffold
+task/005-llm-service
+fix/task-003-time-window-validator
+```
+
+One branch per task. Branch is deleted after the PR squash-merges.
 
 ---
 
